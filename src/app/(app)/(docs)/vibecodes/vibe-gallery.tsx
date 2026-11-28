@@ -13,6 +13,7 @@ const projects = [
   },
   {
     name: "The Human Body",
+    live: "https://thehumanbody.vercel.app/",
     src: "/vibecodes/human-body.mp4",
     poster: "/vibecodes/human-body.jpg",
     ratio: 4096 / 2392,
