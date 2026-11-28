@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 export function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const reduced = useReducedMotion()
+  if (pathname === "/vibecodes") return children
   return (
     <motion.div
       key={pathname}

@@ -12,6 +12,12 @@ const projects = [
     live: "https://packaging-automation.vercel.app/production",
   },
   {
+    name: "The Human Body",
+    src: "/vibecodes/human-body.mp4",
+    poster: "/vibecodes/human-body.jpg",
+    ratio: 4096 / 2392,
+  },
+  {
     name: "Portos",
     src: "/vibecodes/portos.mp4",
     poster: "/vibecodes/portos.jpg",
@@ -19,6 +25,8 @@ const projects = [
     live: "https://portos-os.vercel.app/ops/earth",
   },
 ]
+
+const mobileOrder = [1, 0, 2]
 
 export function VibeGallery() {
   const rail = useRef<HTMLDivElement>(null)
@@ -31,9 +39,13 @@ export function VibeGallery() {
   const [failed, setFailed] = useState(false)
   function select(slot: number) {
     const el = rail.current!
+    const mobile = el.clientWidth < 768
+    const index = gsap.utils.clamp(0, projects.length - 1, slot)
     el.scrollTo({
-      [el.clientWidth < 768 ? "left" : "top"]:
-        slot * el.clientWidth * (el.clientWidth < 768 ? 0.82 : 0.24),
+      top:
+        (mobile ? mobileOrder.indexOf(index) : index) *
+        el.clientWidth *
+        (mobile ? 0.5 : 0.24),
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "instant"
         : "smooth",
@@ -48,13 +60,17 @@ export function VibeGallery() {
     let tween: gsap.core.Tween | undefined
     function update() {
       const mobile = el.clientWidth < 768
-      const axis = mobile ? "scrollLeft" : "scrollTop"
-      const step = el.clientWidth * (mobile ? 0.82 : 0.24)
+      const axis = "scrollTop"
+      const step = el.clientWidth * (mobile ? 0.5 : 0.24)
       if (!step) return
       const resized = width !== el.clientWidth
+      if (resized && mobile !== (width > 0 && width < 768)) {
+        const prev = Math.round(motion.position)
+        motion.position = mobile ? mobileOrder.indexOf(prev) : mobileOrder[prev]
+      }
       width = el.clientWidth
       if (resized) el[axis] = motion.position * step
-      const target = gsap.utils.clamp(0, 1, el[axis] / step)
+      const target = gsap.utils.clamp(0, projects.length - 1, el[axis] / step)
       tween?.kill()
       tween = gsap.to(motion, {
         position: target,
@@ -71,24 +87,34 @@ export function VibeGallery() {
       const position = motion.position
       const gap = Math.max(8, width * 0.009)
       const cardWidth = mobile
-        ? width * 0.84
+        ? width * 0.89
         : Math.min(width * 0.63, el.clientHeight * 1.25)
-      const t = gsap.utils.clamp(0, 1, position)
-      const widths = [1 - t, t].map(
-        (focus) => cardWidth * (0.65 + 0.35 * focus)
-      )
-      const extents = widths.map((w, i) => (mobile ? w : w / projects[i].ratio))
-      const stride = (extents[0] + extents[1]) / 2 + gap
-      const center = (mobile ? width : el.clientHeight) / 2
-      cards.forEach((card, i) => {
-        const y = center + (i - position) * stride - extents[i] / 2
-        card.style.width = widths[i] + "px"
-        card.style.aspectRatio = String(projects[i].ratio)
-        card.style.transform = mobile
-          ? `translate(${y}px, -50%)`
-          : `translate(-100%, ${y}px)`
+      const order = mobile ? mobileOrder : projects.map((_, i) => i)
+      const t = gsap.utils.clamp(0, order.length - 1, position)
+      const widths = order.map((_, i) => cardWidth * 0.61 ** Math.abs(i - t))
+      const heights = widths.map((w, i) => w / projects[order[i]].ratio)
+      let offset = 0
+      const centers = heights.map((h) => {
+        const center = offset + h / 2
+        offset += h + gap
+        return center
       })
-      setCurrent(Math.round(position))
+      const base = Math.floor(t)
+      const origin =
+        centers[base] +
+        (t - base) * ((centers[base + 1] ?? centers[base]) - centers[base])
+      cards.forEach((card, i) => {
+        const slot = order.indexOf(i)
+        const y =
+          el.clientHeight * (mobile ? 0.415 : 0.5) +
+          centers[slot] -
+          origin -
+          heights[slot] / 2
+        card.style.width = widths[slot] + "px"
+        card.style.aspectRatio = String(projects[i].ratio)
+        card.style.transform = `translate(-100%, ${y}px)`
+      })
+      setCurrent(order[Math.round(t)])
     }
     const resize = new ResizeObserver(update)
     resize.observe(el)
@@ -98,8 +124,13 @@ export function VibeGallery() {
       clearTimeout(settle)
       settle = setTimeout(() => {
         const mobile = width < 768
-        const step = width * (mobile ? 0.82 : 0.24)
-        select(Math.round((mobile ? el.scrollLeft : el.scrollTop) / step))
+        const step = width * (mobile ? 0.5 : 0.24)
+        const slot = gsap.utils.clamp(
+          0,
+          projects.length - 1,
+          Math.round(el.scrollTop / step)
+        )
+        select(mobile ? mobileOrder[slot] : slot)
       }, 150)
     }
     el.addEventListener("scroll", snap)
@@ -208,29 +239,6 @@ export function VibeGallery() {
           </button>
         ))}
       </nav>
-      <div
-        className="vibe-mobile-controls"
-        role="group"
-        aria-label="Project navigation"
-      >
-        <button
-          aria-label="Previous project"
-          disabled={current === 0}
-          onClick={() => select(current - 1)}
-        >
-          ←
-        </button>
-        <span aria-live="polite">
-          {String(current + 1).padStart(2, "0")} <i>/</i> 02
-        </span>
-        <button
-          aria-label="Next project"
-          disabled={current === projects.length - 1}
-          onClick={() => select(current + 1)}
-        >
-          →
-        </button>
-      </div>
       <dialog
         ref={dialog}
         className="interaction-viewer"
@@ -277,14 +285,16 @@ export function VibeGallery() {
                     <path d="m5 5 14 14M19 5 5 19" />
                   </svg>
                 </button>
-                <a
-                  href={projects[opened].live}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="absolute bottom-full left-0 mb-2 rounded-full bg-foreground px-5 py-3 text-sm font-semibold text-background"
-                >
-                  View live ↗
-                </a>
+                {projects[opened].live && (
+                  <a
+                    href={projects[opened].live}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="absolute bottom-full left-0 mb-2 rounded-full bg-foreground px-5 py-3 text-sm font-semibold text-background"
+                  >
+                    View live ↗
+                  </a>
+                )}
               </>
             )}
             <video

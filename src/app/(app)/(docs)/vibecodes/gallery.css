@@ -31,7 +31,7 @@ body:has(.vibe-stage) .mobile-project-actions {
   overflow: hidden;
 }
 .vibe-travel {
-  height: 24vw;
+  height: 48vw;
   pointer-events: none;
 }
 .vibe-slide {
@@ -323,5 +323,46 @@ body:has(.vibe-stage) .mobile-project-actions {
 @media (prefers-reduced-motion: reduce) {
   .vibe-atmosphere span {
     transition: none;
+  }
+}
+
+@media (width < 48rem) {
+  .vibe-rail {
+    display: block;
+    overflow: auto;
+    touch-action: pan-y;
+  }
+  .vibe-travel {
+    height: 100vw;
+  }
+  .vibe-slide {
+    top: 0;
+    left: 95.5%;
+  }
+  .vibe-caption {
+    display: none;
+  }
+  .vibe-index {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    left: 7%;
+    bottom: max(4vh, env(safe-area-inset-bottom));
+    gap: 2px;
+  }
+  .vibe-index button,
+  .vibe-index button[aria-current] {
+    min-height: 24px;
+    font-size: 13px;
+  }
+  .vibe-slide[data-active="true"] .vibe-number {
+    display: block;
+    left: 0;
+    right: auto;
+    top: 100%;
+    bottom: auto;
+    padding: 0;
+    font-size: 11px;
+    color: var(--foreground);
   }
 }
